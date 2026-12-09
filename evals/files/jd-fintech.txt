@@ -1,0 +1,28 @@
+Senior Backend Engineer, Payments Platform
+Northwind Pay · Chicago, IL (Hybrid)
+
+About us
+Northwind Pay moves $8 billion a year for 2,000 small businesses. We're a team of 300 building the payments stack small businesses deserve.
+
+What you'll do
+- Design and build high-throughput Java services for our payments platform
+- Own event-driven systems on Kafka end to end, from design to on-call
+- Improve reliability and observability of our microservices on Kubernetes
+- Mentor engineers and lead design reviews
+
+Requirements
+- 5+ years of backend development in Java with Spring Boot
+- Experience with Kafka or another event streaming platform
+- Strong PostgreSQL and SQL skills
+- Experience running microservices on Kubernetes in AWS
+- CI/CD and infrastructure as code (Terraform)
+
+Nice to have
+- Go or Kotlin
+- PCI DSS compliance experience
+- Datadog or Grafana for observability
+- gRPC
+
+Benefits
+Salary range $170,000 - $200,000, 401(k) match, unlimited PTO.
+Northwind Pay is an equal opportunity employer.

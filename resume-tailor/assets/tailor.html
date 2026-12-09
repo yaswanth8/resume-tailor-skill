@@ -1,0 +1,254 @@
+<title>Tailored Applications</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one card per job. Stats strip, status filter, job cards with a before/after match bar, gaps, change log and copy buttons, master resume. */
+:root {
+  --bg: #f6f5f1; --surface: #ffffff; --fg: #1d1c1a; --muted: #5f5c55; --line: #e1ded5;
+  --accent: #2f4fa8; --accent-soft: #e3e9f8; --warn: #8f5a00; --warn-soft: #fbefd8;
+  --bad: #b42318; --bad-soft: #fde8e6; --ok: #1f7a4d; --ok-soft: #e2f3ea;
+  --display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121313; --surface: #1b1c1d; --fg: #ecebe6; --muted: #a39f97; --line: #2e3031;
+  --accent: #8fa8f0; --accent-soft: #1d2640; --warn: #f2b25c; --warn-soft: #3a2a12;
+  --bad: #ff8a7a; --bad-soft: #3a1915; --ok: #6fd3a0; --ok-soft: #14301f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121313; --surface: #1b1c1d; --fg: #ecebe6; --muted: #a39f97; --line: #2e3031;
+  --accent: #8fa8f0; --accent-soft: #1d2640; --warn: #f2b25c; --warn-soft: #3a2a12;
+  --bad: #ff8a7a; --bad-soft: #3a1915; --ok: #6fd3a0; --ok-soft: #14301f; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--fg); font-family: var(--display); font-size: 15px; line-height: 1.5; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px }
+main { max-width: 980px; margin: 0 auto; display: grid; gap: 24px }
+h1 { font-size: 1.9rem; margin: 0; letter-spacing: -0.02em }
+h2 { font-size: 0.95rem; margin: 0; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600 }
+.sub { color: var(--muted); margin: 4px 0 0 }
+.top { display: grid; gap: 16px }
+.totals { display: flex; flex-wrap: wrap; gap: 8px }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 120px; flex: 1 1 120px }
+.stat b { display: block; font-family: var(--mono); font-size: 1.4rem; font-variant-numeric: tabular-nums }
+.stat span { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted) }
+.note { padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); border: 1px solid var(--line) }
+.filters { display: flex; flex-wrap: wrap; gap: 6px }
+.filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600 }
+.list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0 }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0 }
+.card.dim { opacity: 0.65 }
+.head { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: start }
+.role { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere }
+.meta { font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px }
+.meta a { color: var(--accent) }
+select, input, textarea { font: inherit; font-size: 0.85rem; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 5px 8px }
+textarea { width: 100%; min-height: 64px; resize: vertical }
+.score { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-family: var(--mono); font-size: 0.85rem; font-variant-numeric: tabular-nums }
+.bar { position: relative; height: 10px; border-radius: 999px; background: var(--line); overflow: hidden }
+.bar .after { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 999px }
+.bar .before { position: absolute; inset: 0 auto 0 0; background: var(--muted); opacity: 0.45; border-radius: 999px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: 0.8rem }
+.chips > span:first-child { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 2px }
+.pill { font-size: 0.74rem; padding: 1px 8px; border-radius: 999px; font-weight: 600; background: var(--accent-soft); color: var(--accent) }
+.pill.gap { background: var(--bad-soft); color: var(--bad) } .pill.ok { background: var(--ok-soft); color: var(--ok) } .pill.warn { background: var(--warn-soft); color: var(--warn) }
+details { font-size: 0.88rem } details summary { cursor: pointer; color: var(--muted) }
+details ul { margin: 6px 0 0; padding-left: 18px }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+button { font: inherit; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 5px 10px; cursor: pointer }
+button:hover { border-color: var(--accent) }
+button.danger { color: var(--bad) }
+button:disabled { opacity: 0.5; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px }
+.empty { border: 1px dashed var(--line); border-radius: 10px; padding: 24px; text-align: center; color: var(--muted) }
+.empty code { font-family: var(--mono); background: var(--bg); padding: 1px 5px; border-radius: 4px; color: var(--fg) }
+.hint { font-size: 0.82rem; color: var(--muted); margin: 0 }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 0.85rem }
+@media (max-width: 640px) { .head { grid-template-columns: 1fr } .score { grid-template-columns: 1fr; gap: 4px } }
+</style>
+
+<main>
+  <header class="top">
+    <div>
+      <h1>Tailored Applications</h1>
+      <p class="sub">Every resume and cover letter tailored for a job, with its keyword match and the gaps left honest. Nothing here was invented.</p>
+    </div>
+    <div class="totals" aria-live="polite">
+      <div class="stat"><b id="s-total">0</b><span>Tailored</span></div>
+      <div class="stat"><b id="s-applied">0</b><span>Applied</span></div>
+      <div class="stat"><b id="s-int">0</b><span>Interviews</span></div>
+      <div class="stat"><b id="s-lift">–</b><span>Avg match lift</span></div>
+    </div>
+  </header>
+
+  <div class="note" id="status" hidden></div>
+
+  <section style="display:grid;gap:10px" aria-labelledby="h-jobs">
+    <h2 id="h-jobs">Jobs</h2>
+    <div class="filters" id="filters" role="group" aria-label="Filter by status"></div>
+    <ul class="list" id="jobs"></ul>
+    <div class="empty" id="empty" hidden>No tailored jobs yet. In Claude, say <code>/resume-tailor</code> with a job post and your resume.</div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-master">
+    <h2 id="h-master">Master resume</h2>
+    <p class="hint" id="master-info">Not saved here. Claude asks before saving it, so later jobs need no upload.</p>
+    <div class="actions" id="master-actions" hidden>
+      <button id="m-copy" type="button">Copy master text</button>
+      <button id="m-clear" type="button" class="danger">Remove from dashboard</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let db = null, jobs = [], master = null, canWrite = true, filter = 'all';
+  const STATUS = { tailored: 'Tailored', applied: 'Applied', interview: 'Interview', offer: 'Offer', rejected: 'Rejected', withdrawn: 'Withdrawn' };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600) };
+  const status = (m) => { $('status').textContent = m || ''; $('status').hidden = !m };
+  const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : null;
+  const num = (n) => (typeof n === 'number' && isFinite(n)) ? Math.max(0, Math.min(100, Math.round(n))) : null;
+  const arr = (a) => Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.trim()) : [];
+  const day = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '' };
+  async function copy(text, what) {
+    if (!text) return toast(`No ${what} saved for this job`);
+    try { await navigator.clipboard.writeText(text); toast(`${what[0].toUpperCase() + what.slice(1)} copied`) }
+    catch { const t = el('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Copied') } catch { toast('Copy blocked: select the text instead') } t.remove() }
+  }
+  async function save(id, patch, msg) {
+    if (!db || !canWrite) return;
+    try { await db.doc('jobs/' + id).update({ ...patch, updated: new Date().toISOString() }); if (msg) toast(msg) } catch { toast('Could not save. Try again.') }
+  }
+
+  function chips(label, list, cls) {
+    if (!list.length) return null;
+    const c = el('div', 'chips'); c.append(el('span', null, label));
+    list.forEach(x => c.append(el('span', 'pill ' + (cls || ''), x)));
+    return c;
+  }
+
+  function card(j) {
+    const li = el('li', 'card' + (['rejected', 'withdrawn'].includes(j.status) ? ' dim' : ''));
+    const head = el('div', 'head');
+    const who = el('div');
+    who.append(el('div', 'role', `${j.role || 'Role'} · ${j.company || 'Company'}`));
+    const meta = el('div', 'meta');
+    if (j.location) meta.append(el('span', null, j.location));
+    if (j.created) meta.append(el('span', null, 'Tailored ' + day(j.created)));
+    if (j.applied) meta.append(el('span', null, 'Applied ' + day(j.applied)));
+    const url = safeUrl(j.url);
+    if (url) { const a = el('a', null, 'Job post'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; meta.append(a) }
+    if (j.verified === true) meta.append(el('span', 'pill ok', 'verified'));
+    else if (j.verified === false) meta.append(el('span', 'pill warn', 'needs a check'));
+    who.append(meta);
+    const sel = el('select'); sel.setAttribute('aria-label', 'Status');
+    Object.entries(STATUS).forEach(([k, v]) => { const o = el('option', null, v); o.value = k; if ((j.status || 'tailored') === k) o.selected = true; sel.append(o) });
+    sel.disabled = !canWrite;
+    sel.onchange = () => {
+      const p = { status: sel.value };
+      if (sel.value === 'applied' && !j.applied) { const d = new Date(); p.applied = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+      save(j.id, p, 'Status saved');
+    };
+    head.append(who, sel);
+    li.append(head);
+
+    const b = num(j.scoreBefore), a = num(j.scoreAfter);
+    if (a !== null) {
+      const s = el('div', 'score');
+      s.append(el('span', null, b !== null ? `${b}% → ${a}%` : `${a}%`));
+      const bar = el('div', 'bar'); bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', `Keyword match ${b !== null ? 'from ' + b + '% ' : ''}to ${a}%`);
+      const ai = el('i', 'after'); ai.style.width = a + '%'; bar.append(ai);
+      if (b !== null) { const bi = el('i', 'before'); bi.style.width = b + '%'; bar.append(bi) }
+      s.append(bar);
+      const r = j.required && typeof j.required.of === 'number' ? `required ${j.required.matched}/${j.required.of}` : '';
+      s.append(el('span', null, r));
+      li.append(s);
+    }
+    const g = chips('Gaps', arr(j.gaps), 'gap'); if (g) li.append(g);
+    const ad = chips('Surfaced', arr(j.added)); if (ad) li.append(ad);
+    const ch = arr(j.changes);
+    if (ch.length) { const d = el('details'); d.append(el('summary', null, `What changed (${ch.length})`)); const ul = el('ul'); ch.forEach(x => ul.append(el('li', null, x))); d.append(ul); li.append(d) }
+    const files = j.files && typeof j.files === 'object' ? [j.files.resume, j.files.letter].filter(x => typeof x === 'string') : [];
+    if (files.length) li.append(el('div', 'meta', 'Files: ' + files.join(' · ')));
+
+    const act = el('div', 'actions');
+    const cr = el('button', null, 'Copy resume'); cr.type = 'button'; cr.onclick = () => copy(j.resumeMd, 'resume'); cr.disabled = !j.resumeMd;
+    const cl = el('button', null, 'Copy cover letter'); cl.type = 'button'; cl.onclick = () => copy(j.letterMd, 'cover letter'); cl.disabled = !j.letterMd;
+    const nb = el('button', null, j.notes ? 'Notes' : 'Add notes'); nb.type = 'button';
+    const notes = el('div'); notes.hidden = true;
+    const ta = el('textarea'); ta.value = j.notes || ''; ta.setAttribute('aria-label', 'Notes'); ta.disabled = !canWrite;
+    const ns = el('button', null, 'Save notes'); ns.type = 'button'; ns.onclick = () => save(j.id, { notes: ta.value.slice(0, 4000) }, 'Notes saved'); ns.hidden = !canWrite;
+    notes.append(ta, ns); notes.style.display = 'grid'; notes.style.gap = '6px';
+    nb.onclick = () => { notes.hidden = !notes.hidden };
+    act.append(cr, cl, nb);
+    if (canWrite) {
+      const rm = el('button', 'danger', 'Delete'); rm.type = 'button';
+      rm.onclick = () => {
+        const box = el('span', 'actions'); box.append(el('span', 'hint', 'Delete this job?'));
+        const yes = el('button', 'danger', 'Delete'); yes.type = 'button';
+        yes.onclick = async () => { try { await db.doc('jobs/' + j.id).delete(); toast('Deleted') } catch { toast('Could not delete. Try again.') } };
+        const no = el('button', null, 'Keep'); no.type = 'button'; no.onclick = () => box.replaceWith(rm);
+        box.append(yes, no); rm.replaceWith(box); no.focus();
+      };
+      act.append(rm);
+    }
+    li.append(act, notes);
+    return li;
+  }
+
+  function render() {
+    const counts = { all: jobs.length };
+    jobs.forEach(j => { const s = j.status || 'tailored'; counts[s] = (counts[s] || 0) + 1 });
+    $('s-total').textContent = jobs.length;
+    $('s-applied').textContent = jobs.filter(j => ['applied', 'interview', 'offer', 'rejected'].includes(j.status)).length;
+    $('s-int').textContent = jobs.filter(j => ['interview', 'offer'].includes(j.status)).length;
+    const lifts = jobs.map(j => [num(j.scoreBefore), num(j.scoreAfter)]).filter(([b, a]) => b !== null && a !== null).map(([b, a]) => a - b);
+    $('s-lift').textContent = lifts.length ? `+${Math.round(lifts.reduce((x, y) => x + y, 0) / lifts.length)} pts` : '–';
+
+    const f = $('filters'); f.replaceChildren();
+    [['all', 'All'], ...Object.entries(STATUS)].forEach(([k, v]) => {
+      if (k !== 'all' && !counts[k]) return;
+      const bt = el('button', null, `${v} ${counts[k] || 0}`); bt.type = 'button'; bt.setAttribute('aria-pressed', String(filter === k));
+      bt.onclick = () => { filter = k; render() }; f.append(bt);
+    });
+    if (filter !== 'all' && !counts[filter]) filter = 'all';
+    const shown = jobs.filter(j => filter === 'all' || (j.status || 'tailored') === filter)
+      .sort((x, y) => String(y.updated || y.created || '').localeCompare(String(x.updated || x.created || '')));
+    $('jobs').replaceChildren(...shown.map(card));
+    $('empty').hidden = jobs.length > 0;
+
+    if (master && typeof master.text === 'string' && master.text.trim()) {
+      $('master-info').textContent = `Saved${master.updated ? ' ' + day(master.updated) : ''} (${master.text.trim().split(/\s+/).length} words). Claude starts every new job from this.`;
+      $('master-actions').hidden = false; $('m-clear').hidden = !canWrite;
+    } else {
+      $('master-info').textContent = 'Not saved here. Claude asks before saving it, so later jobs need no upload.';
+      $('master-actions').hidden = true;
+    }
+  }
+  $('m-copy').onclick = () => copy(master && master.text, 'master resume');
+  $('m-clear').onclick = async () => {
+    const btn = $('m-clear');
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Click again to remove'; setTimeout(() => { btn.dataset.sure = ''; btn.textContent = 'Remove from dashboard' }, 4000); return }
+    try { await db.doc('meta/master').delete(); toast('Master resume removed') } catch { toast('Could not remove. Try again.') }
+  };
+
+  render();
+  (async () => {
+    const api = window.claude && window.claude.use ? window.claude.use : null;
+    try { db = api ? await api('db') : null } catch { db = null }
+    if (!db) { status('Open this page in Claude to see your tailored applications.'); canWrite = false; render(); return }
+    try { const user = await api('user'); const c = await user?.can?.('data.write'); if (c === false) { canWrite = false; render() } } catch {}
+    let loaded = false; const timer = setTimeout(() => { if (!loaded) status('Your applications can’t be reached yet. They will appear when the connection returns.') }, 10000);
+    db.collection('jobs').onSnapshot((snap) => {
+      if (!snap.metadata || !snap.metadata.fromCache) { loaded = true; clearTimeout(timer); status('') }
+      jobs = snap.docs.map(d => ({ id: d.id, ...d.data() })); render();
+    }, () => { clearTimeout(timer); status('The list stopped updating. Reload the page to reconnect.') });
+    db.doc('meta/master').onSnapshot((s) => { master = s.exists ? s.data() : null; render() }, () => {});
+  })();
+})();
+</script>
