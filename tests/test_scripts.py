@@ -135,5 +135,28 @@ class Skill(unittest.TestCase):
             self.assertTrue((ROOT / "resume-tailor" / f).exists(), f)
 
 
+
+class NewInV11(unittest.TestCase):
+    def test_lint_flags_ats_problems(self):
+        bad = ("# Jo Doe\njo@x.com\n\n## Work\n### Engineer | Acme | Jan 2020 – 03/2023\n"
+               "- Responsible for the build system and releases across teams\n- Built a thing that I maintained for the team\n"
+               "- Built pipelines for the data team\n- Built dashboards for finance\n\n| a | b |\n|---|---|\n\n## Education\n- BS CS\n")
+        r = json.loads(run("lint", tmp(bad)))
+        kinds = {i["kind"] for i in r["issues"]}
+        self.assertTrue({"section", "table", "weak-opener", "first-person", "repeated-verb", "dates"} <= kinds, kinds)
+        self.assertFalse(r["ok"])
+
+    def test_lint_clean_on_sample(self):
+        r = json.loads(run("lint", str(F / "tailored-honest.md")))
+        self.assertTrue(r["ok"], r["issues"])
+        self.assertIn("ATS check", run("lint", str(F / "tailored-honest.md"), "--md"))
+
+    def test_gaps_across_jobs(self):
+        jobs = {"a": {"company": "A", "role": "BE", "gaps": ["gRPC", "Go"]}, "b": {"company": "B", "role": "SRE", "gaps": ["grpc"]},
+                "c": {"company": "C", "role": "DE", "gaps": []}}
+        r = json.loads(run("gaps", tmp(json.dumps(jobs), ".json")))
+        self.assertEqual((r["jobs"], r["gaps"][0]["jobs"], r["gaps"][0]["of"]), (3, 2, 3))
+
+
 if __name__ == "__main__":
     unittest.main()

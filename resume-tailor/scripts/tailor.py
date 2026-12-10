@@ -10,8 +10,11 @@
                                    titles, credentials and skills. Exit 1 if anything must be fixed.
   diff   --source S --resume R     change log: bullets kept, reworded, dropped and added
   docx   FILE.md -o OUT.docx       ATS-friendly Word file from the Markdown resume or cover letter
+  lint   FILE.md                   ATS and readability check: standard headings, tables, images, weak openers,
+                                   long bullets, first person, repeated verbs, mixed date formats, length
+  gaps   JOBS.json                 gaps that repeat across tracked jobs (the dashboard's jobs docs): what to learn next
 
-Add --md for a readable report instead of JSON (terms, match, verify, diff).
+Add --md for a readable report instead of JSON (terms, match, verify, diff, lint, gaps).
 """
 import argparse
 import difflib
@@ -689,6 +692,84 @@ def md_diff(r):
     return "\n".join(out)
 
 
+# ---------------------------------------------------------------- ATS lint
+
+WEAK_OPENERS = ["responsible for", "helped", "worked on", "assisted", "involved in", "participated in", "tasked with",
+                "duties included", "in charge of", "handled"]
+STANDARD = {"experience": ["experience", "employment", "work history", "professional experience"],
+            "education": ["education"], "skills": ["skills", "technical skills", "core skills", "technologies"]}
+
+
+def lint(md):
+    """ATS and readability checks on a Markdown resume. Never about content truth (that is verify)."""
+    issues = []
+    lines = md.splitlines()
+    heads = [norm(re.sub(r"^#+\s*", "", l)) for l in lines if re.match(r"^#{2,3}\s", l)]
+    for key, names in STANDARD.items():
+        if not any(any(n in h for n in names) for h in heads):
+            issues.append({"kind": "section", "severity": "fix", "what": f"no standard '{key.title()}' heading; ATS parsers look for it"})
+    if any(re.match(r"^\s*\|.*\|\s*$", l) for l in lines):
+        issues.append({"kind": "table", "severity": "fix", "what": "tables or columns: many ATS read them out of order; use plain bullets"})
+    if re.search(r"!\[[^\]]*\]\(", md):
+        issues.append({"kind": "image", "severity": "fix", "what": "images or icons are invisible to ATS; remove them"})
+    bl = bullets(md)
+    starts = {}
+    for b in bl:
+        low = b.lower()
+        opener = next((w for w in WEAK_OPENERS if low.startswith(w)), None)
+        if opener:
+            issues.append({"kind": "weak-opener", "severity": "check", "what": f"starts with '{opener}': lead with what you did", "text": b[:90]})
+        if len(b) > 240:
+            issues.append({"kind": "long-bullet", "severity": "check", "what": f"{len(b)} characters (about 3+ lines): split or trim", "text": b[:90]})
+        if re.search(r"\b(I|me|my)\b", b):
+            issues.append({"kind": "first-person", "severity": "check", "what": "drop I / my in bullets", "text": b[:90]})
+        first = low.split(" ", 1)[0] if low else ""
+        starts[first] = starts.get(first, 0) + 1
+    for verb, n in starts.items():
+        if n >= 3 and len(verb) > 2:
+            issues.append({"kind": "repeated-verb", "severity": "check", "what": f"{n} bullets start with '{verb}'; vary the verbs"})
+    with_num = sum(1 for b in bl if re.search(r"\d", b))
+    words = len(re.findall(r"\w+", md))
+    pages = round(words / 550, 1)
+    dates = set()
+    for l in lines:
+        if is_role_line(l):
+            if re.search(r"\b[A-Z][a-z]{2,8}\.? \d{4}", l):
+                dates.add("MonYYYY")
+            if re.search(r"\b\d{1,2}/\d{4}", l):
+                dates.add("MM/YYYY")
+    if len(dates) > 1:
+        issues.append({"kind": "dates", "severity": "check", "what": "dates are written in more than one format; pick one"})
+    return {"ok": not any(i["severity"] == "fix" for i in issues), "issues": issues,
+            "stats": {"bullets": len(bl), "withNumbers": with_num, "words": words, "pagesApprox": pages}}
+
+
+def md_lint(r):
+    st = r["stats"]
+    head = (f"{st['bullets']} bullets, {st['withNumbers']} with a number; about {st['pagesApprox']} pages ({st['words']} words).")
+    if not r["issues"]:
+        return "ATS check: clean. " + head
+    return "\n".join([f"ATS check: {sum(i['severity'] == 'fix' for i in r['issues'])} to fix, "
+                      f"{sum(i['severity'] == 'check' for i in r['issues'])} to look at. " + head, ""] +
+                     [f"- [{i['severity']}] {i['what']}" + (f": \"{i['text']}\"" if i.get("text") else "") for i in r["issues"]])
+
+
+# ---------------------------------------------------------------- gaps across tracked jobs
+
+def gap_report(jobs):
+    jobs = list(jobs.values()) if isinstance(jobs, dict) and "docs" not in jobs else \
+        [d.get("data", d) for d in jobs["docs"]] if isinstance(jobs, dict) else list(jobs)
+    count, where = {}, {}
+    for j in jobs:
+        for g in j.get("gaps") or []:
+            k = canon(g)
+            count[k] = count.get(k, 0) + 1
+            where.setdefault(k, {"label": g, "jobs": []})["jobs"].append(f"{j.get('role', '?')} at {j.get('company', '?')}")
+    rows = sorted(({"gap": where[k]["label"], "jobs": n, "of": len(jobs), "where": where[k]["jobs"]} for k, n in count.items()),
+                  key=lambda r: (-r["jobs"], r["gap"].lower()))
+    return {"jobs": len(jobs), "gaps": rows}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -699,6 +780,8 @@ def main(argv=None):
     p = sub.add_parser("verify"); p.add_argument("--source", action="append", required=True); p.add_argument("--check", action="append", required=True)
     p.add_argument("--jd"); p.add_argument("--company"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("diff"); p.add_argument("--source", required=True); p.add_argument("--resume", required=True); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("lint"); p.add_argument("file"); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("gaps"); p.add_argument("jobs"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("docx"); p.add_argument("file"); p.add_argument("-o", "--out", required=True); p.add_argument("--title"); p.add_argument("--font", default="Calibri")
     a = ap.parse_args(argv)
 
@@ -729,6 +812,19 @@ def main(argv=None):
         r = verify([read_any(s) for s in a.source], checks, read_any(a.jd) if a.jd else "", a.company)
         print(md_verify(r) if a.md else json.dumps(r, indent=1))
         return 0 if r["ok"] else 1
+    if a.cmd == "lint":
+        r = lint(read_any(a.file))
+        print(md_lint(r) if a.md else json.dumps(r, indent=1))
+        return 0
+    if a.cmd == "gaps":
+        r = gap_report(json.loads(Path(a.jobs).read_text()))
+        if a.md:
+            print("\n".join([f"Gaps across {r['jobs']} tailored jobs:"] +
+                            [f"- {g['gap']}: {g['jobs']} of {g['of']} ({'; '.join(g['where'][:3])})" for g in r["gaps"][:10]])
+                  if r["gaps"] else "No gaps recorded yet.")
+        else:
+            print(json.dumps(r, indent=1))
+        return 0
     if a.cmd == "diff":
         r = change_log(read_any(a.source), read_any(a.resume))
         print(md_diff(r) if a.md else json.dumps(r, indent=1))

@@ -86,6 +86,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
   <section style="display:grid;gap:10px" aria-labelledby="h-jobs">
     <h2 id="h-jobs">Jobs</h2>
+    <p class="sub" id="top-gaps" hidden></p>
     <div class="filters" id="filters" role="group" aria-label="Filter by status"></div>
     <ul class="list" id="jobs"></ul>
     <div class="empty" id="empty" hidden>No tailored jobs yet. In Claude, say <code>/resume-tailor</code> with a job post and your resume.</div>
@@ -210,6 +211,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     const lifts = jobs.map(j => [num(j.scoreBefore), num(j.scoreAfter)]).filter(([b, a]) => b !== null && a !== null).map(([b, a]) => a - b);
     $('s-lift').textContent = lifts.length ? `+${Math.round(lifts.reduce((x, y) => x + y, 0) / lifts.length)} pts` : '–';
 
+    const gc = {}; jobs.forEach(j => arr(j.gaps).forEach(g => { const k = String(g).toLowerCase(); gc[k] = gc[k] || [g, 0]; gc[k][1]++ }));
+    const top = Object.values(gc).filter(([, n]) => n > 1).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    $('top-gaps').hidden = !top.length;
+    $('top-gaps').textContent = top.length ? 'Gaps that keep coming up: ' + top.map(([g, n]) => `${g} (${n} jobs)`).join(', ') + '. Worth learning or showing next.' : '';
     const f = $('filters'); f.replaceChildren();
     [['all', 'All'], ...Object.entries(STATUS)].forEach(([k, v]) => {
       if (k !== 'all' && !counts[k]) return;

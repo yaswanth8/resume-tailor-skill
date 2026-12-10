@@ -1,6 +1,6 @@
 # Resume Tailor: a Claude skill
 
-Version 1.0.0 · [Changelog](CHANGELOG.md) · [Download](https://github.com/yaswanth8/resume-tailor-skill/raw/main/dist/resume-tailor.zip)
+Version 1.1.0 · [Changelog](CHANGELOG.md) · [Download](https://github.com/yaswanth8/resume-tailor-skill/raw/main/dist/resume-tailor.zip)
 
 Give Claude your resume and a job post. It tailors the resume and writes a short cover letter for that one job, shows how the keyword match moved, tells you exactly what changed, and names the gaps it did **not** fill. Every number, date, title, skill and certification in the result is checked against your own resume, so nothing is made up.
 
@@ -34,6 +34,9 @@ Files: Jordan Rivera - Northwind Pay Resume.docx, Jordan Rivera - Northwind Pay 
 - **Honest keyword match.** Each term the job asks for is sorted into "on your resume", "in your background but not worded here" (PostgreSQL → SQL, Jenkins → CI/CD) or "a real gap". Gaps are named, and for required ones Claude asks whether you've actually used them.
 - **Fit check first.** If the job asks for far more years or a level your background doesn't show, Claude says so before spending effort.
 - **ATS-friendly Word files.** One column, real bullets, standard headings, no tables or text boxes; PDF too where LibreOffice is available.
+- **ATS check.** Flags what trips up applicant tracking systems: missing standard headings, tables, images, "Responsible for" openers, three-line bullets, first person, the same verb over and over, mixed date formats and length.
+- **Application answers and a recruiter note.** "Why do you want to work here?" and a short LinkedIn or email note to the recruiter, from the same verified facts.
+- **Gaps that keep coming up.** Across every tailored job, the skills you're most often missing, so you know what to learn or show next.
 - **A short cover letter** (200 to 320 words) built on two real proofs from your resume, with no "I am writing to express my interest".
 - **Reads your job-search profile.** If the `job-search-profile` skill is installed, its resume facts count as your background.
 - **Tracker dashboard.** On plans with artifacts, a private **Tailored Applications** dashboard keeps every tailored version: match before → after, gaps, what changed, status (tailored, applied, interview, offer...), copy-resume and copy-letter buttons, and optionally your master resume so later jobs need no upload.
