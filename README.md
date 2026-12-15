@@ -37,7 +37,8 @@ Files: Jordan Rivera - Northwind Pay Resume.docx, Jordan Rivera - Northwind Pay 
 - **ATS check.** Flags what trips up applicant tracking systems: missing standard headings, tables, images, "Responsible for" openers, three-line bullets, first person, the same verb over and over, mixed date formats and length.
 - **Application answers and a recruiter note.** "Why do you want to work here?" and a short LinkedIn or email note to the recruiter, from the same verified facts.
 - **Gaps that keep coming up.** Across every tailored job, the skills you're most often missing, so you know what to learn or show next.
-- **A short cover letter** (200 to 320 words) built on two real proofs from your resume, with no "I am writing to express my interest".
+- **A short cover letter** (200 to 320 words) built on two real proofs from your resume, with no "I am writing to express my interest". A letter check catches one that never names the company, runs long or leans on cliches.
+- **LinkedIn headline and About.** A headline recruiters' searches match (under 220 characters) and an About that puts your best result before "see more", with the target keywords split into ones you can safely add and real gaps. The same never-invent checker runs on it.
 - **Reads your job-search profile.** If the `job-search-profile` skill is installed, its resume facts count as your background.
 - **Tracker dashboard.** On plans with artifacts, a private **Tailored Applications** dashboard keeps every tailored version: match before → after, gaps, what changed, status (tailored, applied, interview, offer...), copy-resume and copy-letter buttons, and optionally your master resume so later jobs need no upload.
 

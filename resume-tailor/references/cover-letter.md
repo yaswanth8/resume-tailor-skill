@@ -1,6 +1,6 @@
 # Cover letter
 
-A short letter that a hiring manager actually reads: why this job, two proofs, honesty about the gap, done. 200 to 320 words, plain text with paragraphs, no bullet lists unless the user asks.
+A short letter that a hiring manager actually reads, written for this one job (never a reused letter with the name swapped): why this job, two proofs, honesty about the gap, done. 200 to 320 words, plain text with paragraphs, no bullet lists unless the user asks.
 
 ## Shape
 
@@ -26,7 +26,7 @@ Best regards,
 
 ## Rules
 
-- Same never-invent rule as the resume: every claim about the user must be in the background. Run `tailor.py verify` on the letter.
+- Same never-invent rule as the resume: every claim about the user must be in the background. Run `tailor.py verify` on the letter, then `tailor.py letter cover-letter.md --company "<Company>" --role "<Role>" --md` for length, paragraphs, the company and role named, cliches, too many sentences starting with "I", and a missing number. Fix every **fix**.
 - Don't repeat the resume line by line; pick two stories and tell them in one or two sentences each.
 - Mirror the job's language for the problems ("reliability of payments", "high-throughput services"), not its boilerplate.
 - Cut: "I am writing to express my interest", "I believe I would be a great fit", "passionate", "dynamic", "leverage", "synergy", "I am confident that", "esteemed organization", "Furthermore", "In conclusion".

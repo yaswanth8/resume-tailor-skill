@@ -13,8 +13,15 @@
   lint   FILE.md                   ATS and readability check: standard headings, tables, images, weak openers,
                                    long bullets, first person, repeated verbs, mixed date formats, length
   gaps   JOBS.json                 gaps that repeat across tracked jobs (the dashboard's jobs docs): what to learn next
+  letter FILE.md [--company X] [--role R]
+                                   cover-letter check: length, paragraphs, company and role named, cliches,
+                                   too many sentences starting with "I", bullet lists
+  linkedin FILE.md [--jd JD | --terms T] [--source S ...]
+                                   LinkedIn headline and About check (## Headline / ## About sections): length limits,
+                                   the hook before "see more", keywords present / in background / real gaps, cliches,
+                                   a closing line that says what you're open to. Run verify on the same file too.
 
-Add --md for a readable report instead of JSON (terms, match, verify, diff, lint, gaps).
+Add --md for a readable report instead of JSON (terms, match, verify, diff, lint, gaps, letter, linkedin).
 """
 import argparse
 import difflib
@@ -383,7 +390,8 @@ NUM = re.compile(r"(?<![A-Za-z0-9.])(\$?\d[\d,]*(?:\.\d+)?)(\s?(?:%|percent\b|[k
 YEARS = re.compile(r"(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b", re.I)
 MONTH_YEAR = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*[ ,'/-]?\s*((?:19|20)\d{2})\b", re.I)
 NUM_MONTH = re.compile(r"\b(0?[1-9]|1[0-2])/((?:19|20)\d{2})\b")
-CRED = re.compile(r"\b(certif|certified|license|licensed|degree|bachelor|master|b\.?s\.?c?\b|m\.?s\.?c?\b|b\.?tech|m\.?tech|mba|ph\.?d|associate's|diploma|"
+# M.S. / B.S. need the dots, "MSc"/"BSc", or "MS in": a bare "ms" is milliseconds ("900 ms").
+CRED = re.compile(r"\b(certif|certified|license|licensed|degree|bachelor|master|b\.s\.c?|m\.s\.c?|bsc\b|msc\b|[bm]s (?:in|degree)\b|b\.?tech|m\.?tech|mba|ph\.?d|associate's|diploma|"
                   r"cpa|pmp|cfa|clearance)", re.I)
 
 
@@ -434,6 +442,9 @@ def is_role_line(line):
                                    and not s.lstrip().startswith(("-", "*", "•")))
 
 
+HEADING = re.compile(r"^#{1,3}\s*(headline|about|summary|skills|experience|education|featured|certifications|projects)\s*$", re.I)
+
+
 def verify(sources, checks, jd="", company=None):
     src = "\n".join(sources)
     src_n = norm(src)
@@ -452,6 +463,8 @@ def verify(sources, checks, jd="", company=None):
 
     for name, text, is_letter in checks:
         for ln, line in _lines(text):
+            if HEADING.match(line):
+                continue  # a section heading such as "## About" in a LinkedIn draft
             low = norm(line)
             # years of experience
             claimed = [(float(m.group(1)), m.span()) for m in YEARS.finditer(line)]
@@ -754,6 +767,120 @@ def md_lint(r):
                      [f"- [{i['severity']}] {i['what']}" + (f": \"{i['text']}\"" if i.get("text") else "") for i in r["issues"]])
 
 
+# ---------------------------------------------------------------- cover letter and LinkedIn checks
+
+CLICHES = ["i am writing to express", "i am writing to apply", "great fit", "perfect fit", "passionate", "dynamic", "leverage",
+           "synergy", "i am confident that", "esteemed", "furthermore", "in conclusion", "team player", "hard-working",
+           "hardworking", "results-driven", "results driven", "detail-oriented", "self-starter", "go-getter", "think outside the box",
+           "seasoned professional", "guru", "ninja", "rockstar", "visionary", "thought leader", "at your earliest convenience",
+           "to whom it may concern", "proven track record", "highly motivated", "motivated professional", "wear many hats"]
+HEADLINE_MAX, ABOUT_MAX, SEE_MORE = 220, 2600, 250
+CTA = re.compile(r"\b(reach out|get in touch|contact me|email me|message me|open to|happy to (talk|chat|connect)|let'?s (talk|connect)|dm me|connect with me)\b", re.I)
+WEAK_HOOK = re.compile(r"^\s*(hi|hello|welcome|thanks for (visiting|stopping)|i am a|i'm a|as a)\b", re.I)
+
+
+def _cliches(text):
+    low = text.lower()
+    return [c for c in CLICHES if c in low]
+
+
+def lint_letter(text, company=None, role=None):
+    issues = []
+    body = re.sub(r"^#.*$", "", text, flags=re.M)
+    words = len(re.findall(r"[A-Za-z0-9'’-]+", body))
+    paras = [p for p in re.split(r"\n\s*\n", body.strip()) if len(re.findall(r"\w+", p)) >= 15]
+    if words > 380:
+        issues.append({"kind": "length", "severity": "fix", "what": f"{words} words: cut to 200-320; hiring managers skim"})
+    elif words > 320 or words < 170:
+        issues.append({"kind": "length", "severity": "check", "what": f"{words} words; aim for 200-320"})
+    if not 3 <= len(paras) <= 5:
+        issues.append({"kind": "paragraphs", "severity": "check", "what": f"{len(paras)} body paragraphs; four short ones read best"})
+    if company and norm(company) not in norm(body):
+        issues.append({"kind": "company", "severity": "fix", "what": f"never names {company}: it reads as a form letter"})
+    if role and norm(role) not in norm(body):
+        issues.append({"kind": "role", "severity": "check", "what": f"doesn't name the role ({role}) by its title"})
+    for c in _cliches(body):
+        issues.append({"kind": "cliche", "severity": "check", "what": f"cut \"{c}\""})
+    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", body) if len(x.split()) > 3]
+    starts_i = sum(1 for x in sents if re.match(r"^(I|I'm|I’ve|I've|My)\b", x))
+    if sents and starts_i / len(sents) > 0.4:
+        issues.append({"kind": "i-start", "severity": "check", "what": f"{starts_i} of {len(sents)} sentences start with I or My; lead some with the work or the team"})
+    if re.search(r"^\s*[-*•]\s", body, re.M):
+        issues.append({"kind": "bullets", "severity": "check", "what": "bullet lists in a letter: write two short stories instead, unless asked"})
+    if not re.search(r"\d", body):
+        issues.append({"kind": "proof", "severity": "check", "what": "no numbers: name one measurable result from the background"})
+    return {"ok": not any(i["severity"] == "fix" for i in issues), "issues": issues, "stats": {"words": words, "paragraphs": len(paras)}}
+
+
+def li_sections(text):
+    """## Headline / ## About / anything else -> dict of section text (lower-case keys)."""
+    out, cur = {}, None
+    for line in text.splitlines():
+        m = re.match(r"^#{1,3}\s*(.+?)\s*$", line)
+        if m:
+            cur = m[1].strip().lower()
+            out[cur] = ""
+        elif cur:
+            out[cur] += line + "\n"
+    return {k: v.strip() for k, v in out.items()}
+
+
+def lint_linkedin(text, terms=None, source_norm=None):
+    sec = li_sections(text)
+    head, about = sec.get("headline", ""), sec.get("about", sec.get("summary", ""))
+    issues = []
+    if not head:
+        issues.append({"kind": "headline", "severity": "fix", "what": "no ## Headline section"})
+    elif len(head) > HEADLINE_MAX:
+        issues.append({"kind": "headline", "severity": "fix", "what": f"headline is {len(head)} characters; LinkedIn allows {HEADLINE_MAX}"})
+    elif len(head) < 60:
+        issues.append({"kind": "headline", "severity": "check", "what": f"headline is only {len(head)} characters: add the specialty and one proof or the tools recruiters search for"})
+    if head and re.search(r"\b(seeking|looking for|open to work|unemployed|aspiring)\b", head, re.I):
+        issues.append({"kind": "headline", "severity": "check", "what": "lead with what you do, not that you're looking; the Open to Work setting says that"})
+    if not about:
+        issues.append({"kind": "about", "severity": "fix", "what": "no ## About section"})
+    else:
+        if len(about) > ABOUT_MAX:
+            issues.append({"kind": "about", "severity": "fix", "what": f"About is {len(about)} characters; LinkedIn allows {ABOUT_MAX}"})
+        hook = about[:SEE_MORE]
+        if WEAK_HOOK.search(about):
+            issues.append({"kind": "hook", "severity": "check", "what": "opens with a greeting or 'I am a': the first ~250 characters show before 'see more', so start with what you do and a result",
+                           "text": hook[:90]})
+        if not re.search(r"\d", hook):
+            issues.append({"kind": "hook", "severity": "check", "what": "no number before 'see more': move your best measurable result up"})
+        if not CTA.search(about[-400:]):
+            issues.append({"kind": "close", "severity": "check", "what": "end with what you're open to and how to reach you"})
+        if re.search(r"\b(he|she|they) (is|has|was)\b", about[:200], re.I) or re.match(r"^[A-Z][a-z]+ (is|has)\b", about):
+            issues.append({"kind": "voice", "severity": "check", "what": "written in third person; About reads better in first person"})
+    for c in _cliches(head + "\n" + about):
+        issues.append({"kind": "cliche", "severity": "check", "what": f"cut \"{c}\""})
+    kw = None
+    if terms:
+        both = norm(head + "\n" + about + "\n" + sec.get("skills", ""))
+        r = coverage(terms, both, source_norm)
+        kw = {"score": r["score"], "missingInBackground": r["missingButInBackground"], "realGaps": r["gaps"],
+              "inHeadline": [t["label"] for t in terms if present(t["term"], norm(head))]}
+    return {"ok": not any(i["severity"] == "fix" for i in issues), "issues": issues, "keywords": kw,
+            "stats": {"headline": len(head), "about": len(about), "aboutWords": len(re.findall(r"\w+", about))}}
+
+
+def md_checks(r, title):
+    st = r["stats"]
+    head = f"{title}: " + ("clean. " if not r["issues"] else
+                           f"{sum(i['severity'] == 'fix' for i in r['issues'])} to fix, {sum(i['severity'] == 'check' for i in r['issues'])} to look at. ")
+    head += ", ".join(f"{k} {v}" for k, v in st.items()) + "."
+    out = [head] + [f"- [{i['severity']}] {i['what']}" + (f": \"{i['text']}\"" if i.get("text") else "") for i in r["issues"]]
+    k = r.get("keywords")
+    if k:
+        out += ["", f"Keywords: {k['score']}% of the target terms."
+                + (f" In the headline: {', '.join(k['inHeadline'][:6])}." if k["inHeadline"] else " None in the headline.")]
+        if k["missingInBackground"]:
+            out.append("Missing but in your background (safe to add): " + ", ".join(k["missingInBackground"]))
+        if k["realGaps"]:
+            out.append("Not in your background (do not add): " + ", ".join(k["realGaps"]))
+    return "\n".join(out)
+
+
 # ---------------------------------------------------------------- gaps across tracked jobs
 
 def gap_report(jobs):
@@ -782,6 +909,9 @@ def main(argv=None):
     p = sub.add_parser("diff"); p.add_argument("--source", required=True); p.add_argument("--resume", required=True); p.add_argument("--md", action="store_true")
     p = sub.add_parser("lint"); p.add_argument("file"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("gaps"); p.add_argument("jobs"); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("letter"); p.add_argument("file"); p.add_argument("--company"); p.add_argument("--role"); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("linkedin"); p.add_argument("file"); p.add_argument("--jd"); p.add_argument("--terms"); p.add_argument("--company")
+    p.add_argument("--source", action="append", default=[]); p.add_argument("--md", action="store_true")
     p = sub.add_parser("docx"); p.add_argument("file"); p.add_argument("-o", "--out", required=True); p.add_argument("--title"); p.add_argument("--font", default="Calibri")
     a = ap.parse_args(argv)
 
@@ -815,6 +945,16 @@ def main(argv=None):
     if a.cmd == "lint":
         r = lint(read_any(a.file))
         print(md_lint(r) if a.md else json.dumps(r, indent=1))
+        return 0
+    if a.cmd == "letter":
+        r = lint_letter(read_any(a.file), a.company, a.role)
+        print(md_checks(r, "Cover letter check") if a.md else json.dumps(r, indent=1))
+        return 0
+    if a.cmd == "linkedin":
+        terms = read_terms_file(Path(a.terms).read_text()) if a.terms else (extract_terms(read_any(a.jd), a.company) if a.jd else None)
+        src = norm("\n".join(read_any(x) for x in a.source)) if a.source else None
+        r = lint_linkedin(read_any(a.file), terms, src)
+        print(md_checks(r, "LinkedIn check") if a.md else json.dumps(r, indent=1))
         return 0
     if a.cmd == "gaps":
         r = gap_report(json.loads(Path(a.jobs).read_text()))

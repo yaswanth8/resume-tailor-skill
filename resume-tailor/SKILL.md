@@ -1,11 +1,11 @@
 ---
 name: resume-tailor
-description: Tailors a resume and writes a cover letter for one specific job posting without inventing anything, checks it for ATS problems, shows the keyword match before and after, a change log and the real gaps, drafts short application answers and a recruiter note from the same facts, and keeps a tracker of every tailored version with the gaps that keep coming up. Use whenever the user shares a job description or posting link and wants their resume or CV tailored, targeted, optimized for ATS or "updated for this job", asks for a cover letter, an answer to an application question ("why do you want to work here?"), or a note to the recruiter, asks how well their resume matches a job or whether it is ATS-friendly, or says "tailor my resume", even if they never say "tailor". Reads the job-search-profile skill for resume facts when installed. Not for finding or applying to jobs, and not for a first resume with no work history.
+description: Tailors a resume and writes a cover letter for one specific job posting without inventing anything, checks it for ATS problems, shows the keyword match before and after, a change log and the real gaps, drafts short application answers and a recruiter note from the same facts, rewrites the LinkedIn headline and About for recruiter search, and keeps a tracker of every tailored version with the gaps that keep coming up. Use whenever the user shares a job description or posting link and wants their resume or CV tailored, targeted, optimized for ATS or "updated for this job", asks for a cover letter, a LinkedIn headline or About section, an answer to an application question ("why do you want to work here?"), or a note to the recruiter, asks how well their resume matches a job or whether it is ATS-friendly, or says "tailor my resume", even if they never say "tailor". Reads the job-search-profile skill for resume facts when installed. Not for finding or applying to jobs, and not for a first resume with no work history.
 ---
 
 # Resume Tailor
 
-Version: 1.1.0 · Source and updates: https://github.com/yaswanth8/resume-tailor-skill
+Version: 1.2.0 · Source and updates: https://github.com/yaswanth8/resume-tailor-skill
 
 Turn one master resume into a version aimed at one job, plus a short cover letter, and prove nothing was made up.
 
@@ -13,7 +13,7 @@ Turn one master resume into a version aimed at one job, plus a short cover lette
 
 **Update check** (once per conversation): run `python3 scripts/check_update.py`, or without code fetch `https://raw.githubusercontent.com/yaswanth8/resume-tailor-skill/main/resume-tailor/VERSION`. If newer than the Version line, end your reply with: "A newer Resume Tailor (vX.Y.Z) is out: download https://github.com/yaswanth8/resume-tailor-skill/raw/main/dist/resume-tailor.zip and re-upload it in Customize → Skills." Say nothing if the check fails.
 
-`/resume-tailor` with a job post and a resume: sections 1-7. Only a job post: use the saved master (section 1). Only a resume: ask for the job, or offer an ATS check (section 5). Nothing: open the tracker (section 8) and ask which job.
+`/resume-tailor` with a job post and a resume: sections 1-7. Only a job post: use the saved master (section 1). Only a resume: ask for the job, or offer an ATS check (section 5). LinkedIn profile: section 6. Nothing: open the tracker (section 8) and ask which job.
 
 ## 1. Gather the material
 
@@ -52,9 +52,13 @@ Markdown: `# Name`, contact line, `## Section`, `### Title | Employer | Mon YYYY
 
 Without code, do each check by hand and say so.
 
-## 6. Cover letter and short answers
+## 6. Cover letter, LinkedIn and short answers
 
 **Cover letter** (unless declined): read `references/cover-letter.md`. 200-320 words, four short paragraphs: why this company and role (from the post, never invented company facts); the two best proofs with their numbers, tied to the team's problems; one honest line on a real must-have gap; a plain close. No "I am writing to express my interest", "passionate", "great fit".
+
+Then `python3 scripts/tailor.py letter cover-letter.md --company "<Company>" --role "<Role>" --md` and fix every **fix**.
+
+**LinkedIn headline and About** ("fix my LinkedIn", "make my profile match data engineer roles"): read `references/linkedin.md`. Headline under 220 characters (title | 2-4 searched skills | one proof), About with the best result in the first ~250 characters and a close that says what they're open to. Check with `tailor.py linkedin linkedin.md --jd jd.txt --source background.md --md` (keywords split into present, safe to add, and real gaps), and `verify` it like the resume. Give two copy-ready blocks with character counts; never edit the profile for them.
 
 **Application answers** ("Why us?", "Describe a challenging project", "Why are you leaving?") and a **recruiter note** (LinkedIn under 300 characters, email under 120 words): same facts, same voice, first person, one concrete proof each, answer length the form asks for (default 80-150 words). Never answer salary, visa, disability, veteran or demographic questions for them; point to the job-search-profile answers or ask.
 
@@ -114,6 +118,7 @@ With the us-job-search-automation tracker, don't duplicate jobs; just name the f
 |---|---|
 | `references/tailoring.md` | before writing a tailored resume |
 | `references/cover-letter.md` | before a cover letter or application answers |
-| `scripts/tailor.py` | text, terms, match, verify, lint, diff, gaps, docx |
+| `references/linkedin.md` | before a LinkedIn headline or About rewrite |
+| `scripts/tailor.py` | text, terms, match, verify, lint, letter, linkedin, diff, gaps, docx |
 | `scripts/check_update.py` | update check |
 | `assets/tailor.html` | first dashboard publish |

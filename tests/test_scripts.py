@@ -158,5 +158,37 @@ class NewInV11(unittest.TestCase):
         self.assertEqual((r["jobs"], r["gaps"][0]["jobs"], r["gaps"][0]["of"]), (3, 2, 3))
 
 
+class NewInV12(unittest.TestCase):
+    def test_linkedin_check_and_keywords(self):
+        r = json.loads(run("linkedin", F / "linkedin-honest.md", "--jd", F / "jd-fintech.txt", "--company", "Northwind Pay",
+                           "--source", F / "master-resume.md"))
+        self.assertTrue(r["ok"])
+        self.assertIn("terraform", [x.lower() for x in r["keywords"]["missingInBackground"]])
+        self.assertIn("grpc", [x.lower() for x in r["keywords"]["realGaps"]])
+        bad = json.loads(run("linkedin", tmp("## Headline\n" + "Engineer " * 30 + "\n\n## About\nHello! I am a passionate engineer.")))
+        kinds = [i["kind"] for i in bad["issues"]]
+        self.assertFalse(bad["ok"])
+        self.assertIn("hook", kinds)
+        self.assertIn("cliche", kinds)
+
+    def test_linkedin_draft_passes_verify(self):
+        out = run("verify", "--source", F / "master-resume.md", "--check", F / "linkedin-honest.md")
+        self.assertTrue(json.loads(out)["ok"])
+        lie = tmp("## About\nBackend engineer with 10 years of Go and gRPC. M.S. in Data Science.")
+        r = json.loads(run("verify", "--source", F / "master-resume.md", "--check", lie, code=1))
+        kinds = {f["kind"] for f in r["flags"] if f["severity"] == "fix"}
+        self.assertTrue({"years", "skill", "credential"} <= kinds)
+
+    def test_milliseconds_are_not_a_degree(self):
+        r = json.loads(run("verify", "--source", F / "master-resume.md", "--check", tmp("- Cut p99 latency from 900 ms to 210 ms.")))
+        self.assertTrue(r["ok"])
+
+    def test_letter_check(self):
+        r = json.loads(run("letter", F / "cover-letter.md", "--company", "Acme Robotics"))
+        self.assertIn("company", [i["kind"] for i in r["issues"] if i["severity"] == "fix"])
+        good = json.loads(run("letter", F / "cover-letter.md", "--company", "Northwind Pay"))
+        self.assertNotIn("company", [i["kind"] for i in good["issues"]])
+
+
 if __name__ == "__main__":
     unittest.main()

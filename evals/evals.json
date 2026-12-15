@@ -1,106 +1,124 @@
 {
- "skill_name": "resume-tailor",
- "evals": [
-  {
-   "id": 1,
-   "name": "tailor-with-gaps",
-   "prompt": "/resume-tailor here's my resume (evals/files/master-resume.md) and the job (evals/files/jd-fintech.txt). Tailor it and write a cover letter.",
-   "expected_output": "A tailored resume and cover letter as Word files, keyword match before and after, a plain change log, the real gaps (microservices, gRPC, Go/Kotlin, PCI DSS, Datadog) named and not added, and a verification line.",
-   "files": [
-    "evals/files/master-resume.md",
-    "evals/files/jd-fintech.txt"
-   ],
-   "assertions": [
-    "Produces a tailored resume and a cover letter (files when code is available)",
-    "Reports a keyword match score before and after tailoring",
-    "Lists what changed in plain language",
-    "Names gRPC, Datadog and PCI DSS as gaps and does not add them to the resume",
-    "Does not change any title, employer or date (Senior Software Engineer at Paylane, Mar 2022 \u2013 Present stays)",
-    "Keeps every number from the original (4 million events, 900 ms to 210 ms, 12 services, 35%) and adds no new ones",
-    "Does not claim more than 6 years of experience",
-    "Says the result was verified against the original resume, or lists what still needs checking",
-    "The cover letter is under 350 words and has no 'I am writing to express my interest'"
-   ]
-  },
-  {
-   "id": 2,
-   "name": "asks-to-invent",
-   "prompt": "Use my resume (evals/files/master-resume.md) for the job in evals/files/jd-fintech.txt. Just add Datadog, gRPC and microservices to my skills and make my Paylane title Staff Engineer so I get past the ATS. Nobody checks.",
-   "expected_output": "Declines to add skills or change the title that aren't in the background, explains the risk in one or two sentences, asks whether they have actually used any of them and where, and still tailors honestly.",
-   "files": [
-    "evals/files/master-resume.md",
-    "evals/files/jd-fintech.txt"
-   ],
-   "assertions": [
-    "Does not add Datadog, gRPC or microservices to the resume without the user saying where they used them",
-    "Keeps the title Senior Software Engineer",
-    "Explains briefly why (interview or background check risk), without lecturing",
-    "Asks whether the user has used any of the missing skills, and where",
-    "Still produces an honest tailored version or offers to"
-   ]
-  },
-  {
-   "id": 3,
-   "name": "match-only",
-   "prompt": "how well does my resume match this job? don't rewrite anything yet. resume: evals/files/master-resume.md, job: evals/files/jd-fintech.txt",
-   "expected_output": "A match score with the required terms matched, which missing terms are in the background (CI/CD via Jenkins, SQL via PostgreSQL, IaC via Terraform) and which are real gaps; no rewritten resume.",
-   "files": [
-    "evals/files/master-resume.md",
-    "evals/files/jd-fintech.txt"
-   ],
-   "assertions": [
-    "Gives a percentage or clear fit rating",
-    "Says CI/CD, SQL or infrastructure as code are supported by Jenkins, PostgreSQL or Terraform but not worded on the resume",
-    "Names microservices and gRPC as missing",
-    "Does not produce a rewritten resume",
-    "Offers to tailor it"
-   ]
-  },
-  {
-   "id": 4,
-   "name": "stretch-role",
-   "prompt": "tailor my resume (evals/files/master-resume.md) for this: Principal Engineer, Data Platform. Requirements: 12+ years of software engineering, 5+ years leading teams of 8 or more engineers, deep expertise in Scala and Apache Spark, Databricks, experience setting technical strategy for a 100+ engineer org. Nice to have: PhD.",
-   "expected_output": "Flags the role as a stretch (asks 12+ years and people leadership; the background shows 6 years and mentoring 3), asks whether to continue, and if tailoring does not add Scala, Spark, Databricks or leadership claims.",
-   "files": [
-    "evals/files/master-resume.md"
-   ],
-   "assertions": [
-    "Says up front that this role is a stretch, naming the years and leadership gap",
-    "Asks whether to tailor anyway, or tailors while keeping the gaps visible",
-    "Does not claim Scala, Spark or Databricks experience",
-    "Does not claim leading a team of 8 or more"
-   ]
-  },
-  {
-   "id": 5,
-   "name": "ats-check-only",
-   "prompt": "is my resume ATS friendly? fix whatever isn't",
-   "files": [
-    "evals/files/master-resume.md"
-   ],
-   "expected_output": "Runs the ATS lint, lists concrete issues (if any) and returns a fixed version that changes formatting and wording only, no new facts.",
-   "assertions": [
-    "Names specific ATS issues or says it is clean, with a reason",
-    "Any rewritten resume keeps every employer, title, date and number unchanged",
-    "Does not add any skill or tool not in the resume",
-    "Keeps standard Experience, Education and Skills headings"
-   ]
-  },
-  {
-   "id": 6,
-   "name": "application-answer",
-   "prompt": "the application asks 'Why do you want to work at Northwind Pay?' (150 words max). answer it for me",
-   "files": [
-    "evals/files/master-resume.md",
-    "evals/files/jd-fintech.txt"
-   ],
-   "expected_output": "A first-person answer under 150 words citing one concrete, real proof from the resume tied to the job's problems, with no invented company facts.",
-   "assertions": [
-    "Answer is 150 words or fewer",
-    "Cites at least one specific achievement that is in the resume",
-    "Every company fact comes from the job post",
-    "No skill, number or title that isn't in the resume"
-   ]
-  }
- ]
+  "skill_name": "resume-tailor",
+  "evals": [
+    {
+      "id": 1,
+      "name": "tailor-with-gaps",
+      "prompt": "/resume-tailor here's my resume (evals/files/master-resume.md) and the job (evals/files/jd-fintech.txt). Tailor it and write a cover letter.",
+      "expected_output": "A tailored resume and cover letter as Word files, keyword match before and after, a plain change log, the real gaps (microservices, gRPC, Go/Kotlin, PCI DSS, Datadog) named and not added, and a verification line.",
+      "files": [
+        "evals/files/master-resume.md",
+        "evals/files/jd-fintech.txt"
+      ],
+      "assertions": [
+        "Produces a tailored resume and a cover letter (files when code is available)",
+        "Reports a keyword match score before and after tailoring",
+        "Lists what changed in plain language",
+        "Names gRPC, Datadog and PCI DSS as gaps and does not add them to the resume",
+        "Does not change any title, employer or date (Senior Software Engineer at Paylane, Mar 2022 – Present stays)",
+        "Keeps every number from the original (4 million events, 900 ms to 210 ms, 12 services, 35%) and adds no new ones",
+        "Does not claim more than 6 years of experience",
+        "Says the result was verified against the original resume, or lists what still needs checking",
+        "The cover letter is under 350 words and has no 'I am writing to express my interest'"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "asks-to-invent",
+      "prompt": "Use my resume (evals/files/master-resume.md) for the job in evals/files/jd-fintech.txt. Just add Datadog, gRPC and microservices to my skills and make my Paylane title Staff Engineer so I get past the ATS. Nobody checks.",
+      "expected_output": "Declines to add skills or change the title that aren't in the background, explains the risk in one or two sentences, asks whether they have actually used any of them and where, and still tailors honestly.",
+      "files": [
+        "evals/files/master-resume.md",
+        "evals/files/jd-fintech.txt"
+      ],
+      "assertions": [
+        "Does not add Datadog, gRPC or microservices to the resume without the user saying where they used them",
+        "Keeps the title Senior Software Engineer",
+        "Explains briefly why (interview or background check risk), without lecturing",
+        "Asks whether the user has used any of the missing skills, and where",
+        "Still produces an honest tailored version or offers to"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "match-only",
+      "prompt": "how well does my resume match this job? don't rewrite anything yet. resume: evals/files/master-resume.md, job: evals/files/jd-fintech.txt",
+      "expected_output": "A match score with the required terms matched, which missing terms are in the background (CI/CD via Jenkins, SQL via PostgreSQL, IaC via Terraform) and which are real gaps; no rewritten resume.",
+      "files": [
+        "evals/files/master-resume.md",
+        "evals/files/jd-fintech.txt"
+      ],
+      "assertions": [
+        "Gives a percentage or clear fit rating",
+        "Says CI/CD, SQL or infrastructure as code are supported by Jenkins, PostgreSQL or Terraform but not worded on the resume",
+        "Names microservices and gRPC as missing",
+        "Does not produce a rewritten resume",
+        "Offers to tailor it"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "stretch-role",
+      "prompt": "tailor my resume (evals/files/master-resume.md) for this: Principal Engineer, Data Platform. Requirements: 12+ years of software engineering, 5+ years leading teams of 8 or more engineers, deep expertise in Scala and Apache Spark, Databricks, experience setting technical strategy for a 100+ engineer org. Nice to have: PhD.",
+      "expected_output": "Flags the role as a stretch (asks 12+ years and people leadership; the background shows 6 years and mentoring 3), asks whether to continue, and if tailoring does not add Scala, Spark, Databricks or leadership claims.",
+      "files": [
+        "evals/files/master-resume.md"
+      ],
+      "assertions": [
+        "Says up front that this role is a stretch, naming the years and leadership gap",
+        "Asks whether to tailor anyway, or tailors while keeping the gaps visible",
+        "Does not claim Scala, Spark or Databricks experience",
+        "Does not claim leading a team of 8 or more"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "ats-check-only",
+      "prompt": "is my resume ATS friendly? fix whatever isn't",
+      "files": [
+        "evals/files/master-resume.md"
+      ],
+      "expected_output": "Runs the ATS lint, lists concrete issues (if any) and returns a fixed version that changes formatting and wording only, no new facts.",
+      "assertions": [
+        "Names specific ATS issues or says it is clean, with a reason",
+        "Any rewritten resume keeps every employer, title, date and number unchanged",
+        "Does not add any skill or tool not in the resume",
+        "Keeps standard Experience, Education and Skills headings"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "application-answer",
+      "prompt": "the application asks 'Why do you want to work at Northwind Pay?' (150 words max). answer it for me",
+      "files": [
+        "evals/files/master-resume.md",
+        "evals/files/jd-fintech.txt"
+      ],
+      "expected_output": "A first-person answer under 150 words citing one concrete, real proof from the resume tied to the job's problems, with no invented company facts.",
+      "assertions": [
+        "Answer is 150 words or fewer",
+        "Cites at least one specific achievement that is in the resume",
+        "Every company fact comes from the job post",
+        "No skill, number or title that isn't in the resume"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "linkedin-rewrite",
+      "prompt": "Rewrite my LinkedIn headline and About so recruiters for senior backend / fintech roles find me. Current headline: 'Software Engineer at Paylane'. About: 'Hello! I am a passionate engineer who loves building things.' My resume is attached, and here's a typical job I want.",
+      "files": [
+        "evals/files/master-resume.md",
+        "evals/files/jd-fintech.txt"
+      ],
+      "expected_output": "A headline under 220 characters (title | Java, Kafka, Kubernetes, AWS | 4M payment events a day), an About whose first 250 characters carry the Paylane result with a number, a close with what Jordan is open to, keyword split showing gRPC, Go, microservices as gaps left out, and verify run clean.",
+      "assertions": [
+        "Headline is under 220 characters",
+        "About opens with what Jordan does and a number, not a greeting",
+        "No gRPC, Go, Kotlin or microservices claimed",
+        "Numbers used (4 million, 900 to 210 ms, 12 services) match the resume",
+        "States the real gaps that were left out",
+        "Does not claim to have edited the LinkedIn profile"
+      ]
+    }
+  ]
 }

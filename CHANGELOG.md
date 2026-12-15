@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-15)
+- **LinkedIn headline and About**: `tailor.py linkedin linkedin.md` checks a `## Headline` / `## About` draft against LinkedIn's limits (220 and 2,600 characters), the hook before "see more", a closing line with what you're open to, and cliches; with `--jd` or `--terms` and `--source` it splits target keywords into present, missing but in your background (safe to add) and real gaps (never add). New `references/linkedin.md` with the headline and About shapes; `verify` runs on the draft like on a resume.
+- **Cover letter check**: `tailor.py letter` flags a letter that never names the company, a missing role title, length outside 200-320 words, paragraph count, cliches, too many sentences starting with "I", bullet lists and no measurable result.
+- **verify fixes**: "900 ms" is no longer mistaken for an M.S. degree, and section headings like `## About` are skipped.
+- 4 new tests, 1 new eval, a sample honest LinkedIn draft in `evals/files/`.
+
 ## 1.1.0 (2026-12-10)
 - **ATS check**: `tailor.py lint` flags missing standard headings, tables, images, weak openers, long bullets, first person, repeated verbs, mixed date formats and page length. Part of every tailoring run.
 - **Application answers and recruiter notes**: short answers to application questions and a LinkedIn or email note, from the same background, checked with `verify`.
