@@ -13,6 +13,10 @@
   lint   FILE.md                   ATS and readability check: standard headings, tables, images, weak openers,
                                    long bullets, first person, repeated verbs, mixed date formats, length
   gaps   JOBS.json                 gaps that repeat across tracked jobs (the dashboard's jobs docs): what to learn next
+  rank   --source S [...] JD [JD ...]
+                                   which of several job posts fits best: the match a truthful tailored resume could
+                                   reach, required terms backed, real gaps, and a call (strong, worth it, stretch, skip)
+  results JOBS.json                what tracked applications led to: replies and interviews by match score
   letter FILE.md [--company X] [--role R]
                                    cover-letter check: length, paragraphs, company and role named, cliches,
                                    too many sentences starting with "I", bullet lists
@@ -21,7 +25,7 @@
                                    the hook before "see more", keywords present / in background / real gaps, cliches,
                                    a closing line that says what you're open to. Run verify on the same file too.
 
-Add --md for a readable report instead of JSON (terms, match, verify, diff, lint, gaps, letter, linkedin).
+Add --md for a readable report instead of JSON (terms, match, verify, diff, lint, gaps, letter, linkedin, rank, results).
 """
 import argparse
 import difflib
@@ -883,9 +887,75 @@ def md_checks(r, title):
 
 # ---------------------------------------------------------------- gaps across tracked jobs
 
-def gap_report(jobs):
-    jobs = list(jobs.values()) if isinstance(jobs, dict) and "docs" not in jobs else \
+def job_list(jobs):
+    return list(jobs.values()) if isinstance(jobs, dict) and "docs" not in jobs else \
         [d.get("data", d) for d in jobs["docs"]] if isinstance(jobs, dict) else list(jobs)
+
+
+# ---------------------------------------------------------------- which job first, and what worked
+
+def years_asked(jd):
+    """The lowest years figure the post ties to experience, or None."""
+    ys = [float(m.group(1)) for line in jd.splitlines() if re.search(r"experience|background|\bin\b", line, re.I)
+          and not re.search(r"prefer|nice to have|bonus", line, re.I) for m in YEARS.finditer(line)]
+    return min(ys) if ys else None
+
+
+def rank_jobs(paths, source_norm):
+    rows = []
+    for p in paths:
+        jd = read_any(p)
+        r = coverage(extract_terms(jd), source_norm, source_norm)
+        total = sum(WEIGHT[t["weight"]] for t in r["terms"])
+        backed = sum(WEIGHT[t["weight"]] for t in r["terms"] if t["inBackground"])
+        req = [t for t in r["terms"] if t["weight"] == "required"]
+        have = sum(t["inBackground"] for t in req)
+        share = have / len(req) if req else (backed / total if total else 0)
+        call = "strong" if share >= 0.8 else "worth it" if share >= 0.6 else "stretch" if share >= 0.4 else "skip"
+        title = next((l.strip().lstrip("# ") for l in jd.splitlines() if l.strip()), Path(p).stem)[:80]
+        rows.append({"file": Path(p).name, "title": title, "call": call, "reach": round(100 * backed / total) if total else 0,
+                     "required": {"backed": have, "of": len(req)}, "requiredGaps": [t["label"] for t in req if not t["inBackground"]],
+                     "yearsAsked": years_asked(jd)})
+    order = {"strong": 0, "worth it": 1, "stretch": 2, "skip": 3}
+    return sorted(rows, key=lambda r: (order[r["call"]], -r["reach"]))
+
+
+def md_rank(rows):
+    out = ["| # | Job | Call | Reachable match | Required backed | Required gaps | Years asked |", "|---|---|---|---:|---|---|---|"]
+    for i, r in enumerate(rows, 1):
+        gaps = ", ".join(r["requiredGaps"][:5]) + (" …" if len(r["requiredGaps"]) > 5 else "") or "none"
+        out.append(f"| {i} | {r['title'].replace('|', '/')} | {r['call']} | {r['reach']}% | {r['required']['backed']} of {r['required']['of']} | {gaps} | "
+                   f"{format(r['yearsAsked'], 'g') + '+' if r['yearsAsked'] else '-'} |")
+    return "\n".join(out + ["", "Keywords only. Check years, location, pay and work authorization before choosing."])
+
+
+def results(jobs):
+    """Tracked applications by outcome. A reply is an interview, offer or rejection; still-silent ones count as no reply yet."""
+    sent = [j for j in job_list(jobs) if j.get("status") in ("applied", "interview", "offer", "rejected")]
+    good = lambda j: j["status"] in ("interview", "offer")
+    bands = []
+    for label, lo, hi in (("80%+", 80, 101), ("60-79%", 60, 80), ("under 60%", 0, 60)):
+        rows = [j for j in sent if isinstance(j.get("scoreAfter"), (int, float)) and lo <= j["scoreAfter"] < hi]
+        if rows:
+            bands.append({"match": label, "applied": len(rows), "interviews": sum(map(good, rows)), "rejected": sum(j["status"] == "rejected" for j in rows)})
+    return {"applied": len(sent), "interviews": sum(map(good, sent)), "rejected": sum(j["status"] == "rejected" for j in sent),
+            "noReplyYet": sum(j["status"] == "applied" for j in sent), "byMatch": bands, "enough": len(sent) >= 10}
+
+
+def md_results(r):
+    if not r["applied"]:
+        return "No applications marked as sent yet. Set a job's status to applied, interview, offer or rejected."
+    out = [f"{r['applied']} applied: {r['interviews']} interviews or offers, {r['rejected']} rejected, {r['noReplyYet']} with no reply yet."]
+    if r["byMatch"]:
+        out += ["", "| Match after tailoring | Applied | Interviews | Rejected |", "|---|---:|---:|---:|"]
+        out += [f"| {b['match']} | {b['applied']} | {b['interviews']} | {b['rejected']} |" for b in r["byMatch"]]
+    if not r["enough"]:
+        out += ["", "Under 10 applications: too few to draw a conclusion."]
+    return "\n".join(out)
+
+
+def gap_report(jobs):
+    jobs = job_list(jobs)
     count, where = {}, {}
     for j in jobs:
         for g in j.get("gaps") or []:
@@ -909,6 +979,8 @@ def main(argv=None):
     p = sub.add_parser("diff"); p.add_argument("--source", required=True); p.add_argument("--resume", required=True); p.add_argument("--md", action="store_true")
     p = sub.add_parser("lint"); p.add_argument("file"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("gaps"); p.add_argument("jobs"); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("rank"); p.add_argument("jds", nargs="+"); p.add_argument("--source", action="append", required=True); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("results"); p.add_argument("jobs"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("letter"); p.add_argument("file"); p.add_argument("--company"); p.add_argument("--role"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("linkedin"); p.add_argument("file"); p.add_argument("--jd"); p.add_argument("--terms"); p.add_argument("--company")
     p.add_argument("--source", action="append", default=[]); p.add_argument("--md", action="store_true")
@@ -955,6 +1027,14 @@ def main(argv=None):
         src = norm("\n".join(read_any(x) for x in a.source)) if a.source else None
         r = lint_linkedin(read_any(a.file), terms, src)
         print(md_checks(r, "LinkedIn check") if a.md else json.dumps(r, indent=1))
+        return 0
+    if a.cmd == "rank":
+        r = rank_jobs(a.jds, norm("\n".join(read_any(s) for s in a.source)))
+        print(md_rank(r) if a.md else json.dumps(r, indent=1))
+        return 0
+    if a.cmd == "results":
+        r = results(json.loads(Path(a.jobs).read_text()))
+        print(md_results(r) if a.md else json.dumps(r, indent=1))
         return 0
     if a.cmd == "gaps":
         r = gap_report(json.loads(Path(a.jobs).read_text()))

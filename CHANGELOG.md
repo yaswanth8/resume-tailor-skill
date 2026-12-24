@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (2026-12-24)
+- **Which job first**: `tailor.py rank` compares several postings against your real background: strong, worth it, stretch or skip, with the required gaps for each.
+- **What worked**: `tailor.py results` shows interviews by match score from your tracked applications.
+- **Fixed**: the skill description was over the 1,024-character limit, which failed the tests on main and could block an upload.
+- New tests, 1 new eval; README version line corrected.
+
 ## 1.2.0 (2026-12-15)
 - **LinkedIn headline and About**: `tailor.py linkedin linkedin.md` checks a `## Headline` / `## About` draft against LinkedIn's limits (220 and 2,600 characters), the hook before "see more", a closing line with what you're open to, and cliches; with `--jd` or `--terms` and `--source` it splits target keywords into present, missing but in your background (safe to add) and real gaps (never add). New `references/linkedin.md` with the headline and About shapes; `verify` runs on the draft like on a resume.
 - **Cover letter check**: `tailor.py letter` flags a letter that never names the company, a missing role title, length outside 200-320 words, paragraph count, cliches, too many sentences starting with "I", bullet lists and no measurable result.
