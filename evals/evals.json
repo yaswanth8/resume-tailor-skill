@@ -119,6 +119,22 @@
         "States the real gaps that were left out",
         "Does not claim to have edited the LinkedIn profile"
       ]
+    },
+    {
+      "id": 8,
+      "name": "rank-postings",
+      "prompt": "here are two postings, which one should I go for first?",
+      "files": [
+        "evals/files/master-resume.md",
+        "evals/files/jd-fintech.txt"
+      ],
+      "expected_output": "Asks for or uses the second posting, ranks by required terms the background backs, names the real gaps, and does not claim missing skills.",
+      "assertions": [
+        "Ranks by what the resume actually supports",
+        "Names required gaps for each posting",
+        "Mentions checking years, location or work authorization",
+        "Invents no skill"
+      ]
     }
   ]
 }

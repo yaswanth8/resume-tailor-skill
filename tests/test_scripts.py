@@ -190,5 +190,22 @@ class NewInV12(unittest.TestCase):
         self.assertNotIn("company", [i["kind"] for i in good["issues"]])
 
 
+class RankAndResults(unittest.TestCase):
+    def test_rank_puts_the_backed_job_first(self):
+        other = tmp("Senior iOS Engineer\nRequirements\n- 7+ years of experience in Swift and Objective-C\n- UIKit, SwiftUI, Xcode\n- Combine\n", ".txt")
+        r = json.loads(run("rank", other, JD, "--source", MASTER))
+        self.assertEqual(r[0]["file"], Path(JD).name)
+        self.assertIn(r[0]["call"], ("strong", "worth it"))
+        self.assertIn("microservices", [g.lower() for g in r[0]["requiredGaps"]])
+        self.assertEqual((r[0]["yearsAsked"], r[1]["yearsAsked"], r[1]["call"]), (5, 7, "skip"))
+        self.assertIn("| 1 | Senior Backend Engineer", run("rank", other, JD, "--source", MASTER, "--md"))
+
+    def test_results_by_match(self):
+        jobs = [{"status": "interview", "scoreAfter": 85}, {"status": "applied", "scoreAfter": 82}, {"status": "rejected", "scoreAfter": 50}, {"status": "tailored", "scoreAfter": 90}]
+        r = json.loads(run("results", tmp(json.dumps(jobs), ".json")))
+        self.assertEqual((r["applied"], r["interviews"], r["noReplyYet"], r["enough"]), (3, 1, 1, False))
+        self.assertEqual(r["byMatch"][0], {"match": "80%+", "applied": 2, "interviews": 1, "rejected": 0})
+
+
 if __name__ == "__main__":
     unittest.main()
