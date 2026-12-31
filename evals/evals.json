@@ -135,6 +135,22 @@
         "Mentions checking years, location or work authorization",
         "Invents no skill"
       ]
+    },
+    {
+      "id": 9,
+      "name": "one-page",
+      "prompt": "make this fit on one page for the fintech job",
+      "expected_output": "Runs trim against the posting, names the bullets cut and why, keeps the measured, on-topic ones and one bullet per role.",
+      "files": [
+        "evals/files/master-resume.md",
+        "evals/files/jd-fintech.txt"
+      ],
+      "assertions": [
+        "Names each bullet it cut",
+        "Keeps bullets that back the posting's requirements",
+        "Keeps every employer and date",
+        "Changes no numbers"
+      ]
     }
   ]
 }

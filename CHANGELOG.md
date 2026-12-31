@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (2026-12-31)
+- **One page**: `trim` names the bullets to cut first for a job (off-topic, unmeasured, old) and keeps at least one per role.
+- **Interview prep**: `prep` pairs each thing the job asks for with your best proof, and lists the gaps you need an honest answer for.
+- **Fixed**: `verify` now catches quiet upgrades of your role: "Led" or "Managed" where your background says "Helped" or "Worked with" must be changed. It passed before.
+- Shorter instructions; 4 back-test cases in `tests/test_backtest.py`, 1 new eval.
+
 ## 1.3.0 (2026-12-24)
 - **Which job first**: `tailor.py rank` compares several postings against your real background: strong, worth it, stretch or skip, with the required gaps for each.
 - **What worked**: `tailor.py results` shows interviews by match score from your tracked applications.
