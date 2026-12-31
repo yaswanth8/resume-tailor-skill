@@ -7,7 +7,12 @@
                                    keyword coverage of a resume, and whether each missing term is in your background
   verify --source S [...] --check R [--check L ...] [--jd JD] [--company X]
                                    flags anything in R / L not backed by the sources: numbers, dates, years,
-                                   titles, credentials and skills. Exit 1 if anything must be fixed.
+                                   titles, credentials, skills, and "led" where the source says "helped".
+                                   Exit 1 if anything must be fixed.
+  trim   FILE.md [--jd JD | --terms T] [--pages 1]
+                                   which bullets to cut first to fit the page count; every role keeps one
+  prep   --jd JD --source S [...] [--terms T]
+                                   interview prep: your best proof for each thing the job asks for, and the gaps
   diff   --source S --resume R     change log: bullets kept, reworded, dropped and added
   docx   FILE.md -o OUT.docx       ATS-friendly Word file from the Markdown resume or cover letter
   lint   FILE.md                   ATS and readability check: standard headings, tables, images, weak openers,
@@ -449,7 +454,31 @@ def is_role_line(line):
 HEADING = re.compile(r"^#{1,3}\s*(headline|about|summary|skills|experience|education|featured|certifications|projects)\s*$", re.I)
 
 
+LEAD = re.compile(r"\b(led|lead(?:ing)?|manag(?:ed|ing)|own(?:ed|ing)|direct(?:ed|ing)|head(?:ed|ing)|spearhead(?:ed|ing)|architect(?:ed|ing)|"
+                  r"pioneer(?:ed|ing)|oversaw|supervis(?:ed|ing)|founded|orchestrat(?:ed|ing)|championed)\b", re.I)
+SUPPORT = re.compile(r"\b(help(?:ed|ing)?|assist(?:ed|ing)?|support(?:ed|ing)|contribut(?:ed|ing)|participat(?:ed|ing)|worked (?:with|on|alongside)|"
+                     r"part of|involved in|collaborat(?:ed|ing)|shadow(?:ed|ing))\b", re.I)
+
+
+def ownership(line, source_bullets):
+    """A claim to have led something, against the closest line in the background. Returns (what, severity) or None."""
+    claim = LEAD.search(line)
+    if not claim:
+        return None
+    toks = lambda s: {w for w in re.findall(r"[a-z0-9][a-z0-9+#.]*", norm(s)) if w not in STOP and len(w) > 2}
+    mine = toks(LEAD.sub(" ", line))
+    if not mine:
+        return None
+    score, best = max(((len(mine & toks(b)) / len(mine), b) for b in source_bullets), default=(0, ""))
+    if score < 0.4 or LEAD.search(best):
+        return None
+    if SUPPORT.search(best):
+        return f"'{claim.group(0)}' says more than your background, which says '{SUPPORT.search(best).group(0)}'", "fix"
+    return f"'{claim.group(0)}' isn't how your background puts it: keep it only if you did lead this", "check"
+
+
 def verify(sources, checks, jd="", company=None):
+    src_lines = [l for s in sources for l in bullets(s) + [x for x in re.split(r"(?<=[.!?])\s+|\n", s) if len(x) > 20]]
     src = "\n".join(sources)
     src_n = norm(src)
     src_words = set(re.findall(r"[a-z0-9][a-z0-9+#.'&/-]*", src_n))
@@ -477,6 +506,10 @@ def verify(sources, checks, jd="", company=None):
                     flag(name, ln, "years", f"{y:g} years is more than your background states ({max_years:g} at most)" if max_years
                          else f"{y:g} years isn't stated anywhere in your background", line)
             year_spans = [sp for _, sp in claimed]
+            if not is_role_line(line):
+                own = ownership(line, src_lines)
+                if own:
+                    flag(name, ln, "ownership", own[0], line, own[1])
             # numbers and metrics
             for m in NUM.finditer(line):
                 if any(a <= m.start() < b for a, b in year_spans):
@@ -689,7 +722,7 @@ def md_match(r, before=None):
 def md_verify(r):
     imp = ["", "Worded from your background (keep only if accurate): " + ", ".join(r["implied"])] if r.get("implied") else []
     if not r["flags"]:
-        return "Verified: every number, date, title, credential and skill is backed by your background." + "\n".join(imp)
+        return "Verified: every number, date, title, credential, skill and 'led' is backed by your background." + "\n".join(imp)
     lines = [f"{r['fix']} to fix, {r['check']} to check"] + imp + [""]
     for f in r["flags"]:
         lines.append(f"- [{f['severity']}] {f['file']}:{f['line']} {f['kind']}: {f['what']}\n  > {f['text']}")
@@ -954,6 +987,84 @@ def md_results(r):
     return "\n".join(out)
 
 
+# ---------------------------------------------------------------- fit a page, prepare for the interview
+
+def role_blocks(md):
+    """[(role heading, index from newest, [bullets])] in the order they appear."""
+    out = []
+    for line in md.splitlines():
+        if re.match(r"^###\s", line):
+            out.append((re.sub(r"^#+\s*", "", line).strip(), len(out), []))
+        elif re.match(r"^##?\s", line):
+            out.append((None, None, []))
+        elif out and re.match(r"\s*[-*•]\s+\S", line):
+            out[-1][2].append(re.sub(r"^\s*[-*•]\s+", "", line).strip())
+    return [b for b in out if b[0]]
+
+
+def trim(md, terms, words_max):
+    """Bullets to cut first when a resume is too long: off-topic, unmeasured and old ones; every role keeps its best."""
+    words = lambda s: len(re.findall(r"\w+", s))
+    total, rows, cut = words(md), [], []
+    for title, age, bl in role_blocks(md):
+        for b in bl:
+            hits = [t["label"] for t in terms if any(present(n, norm(b)) for n in [t["term"], *IMPLIES.get(t["term"], [])])]
+            score = sum(WEIGHT[t["weight"]] for t in terms if t["label"] in hits) + (1.5 if re.search(r"\d", b) else 0) - 0.5 * age
+            rows.append({"role": title, "bullet": b, "score": round(score, 1), "terms": hits, "words": words(b)})
+    left = {}
+    for r in rows:
+        left[r["role"]] = left.get(r["role"], 0) + 1
+    over = total - words_max
+    for r in sorted(rows, key=lambda r: (r["score"], -r["words"])):
+        if over <= 0:
+            break
+        if left[r["role"]] > 1:
+            left[r["role"]] -= 1
+            over -= r["words"]
+            cut.append(r)
+    return {"words": total, "target": words_max, "after": total - sum(r["words"] for r in cut), "cut": cut, "fits": over <= 0}
+
+
+def md_trim(r):
+    if not r["cut"]:
+        return f"{r['words']} words: already within {r['target']}." if r["fits"] else f"{r['words']} words, over {r['target']}, but every role is down to one bullet: shorten the summary or skills."
+    out = [f"{r['words']} words, target {r['target']}. Cut these first ({r['after']} words after):", ""]
+    for x in r["cut"]:
+        why = ("mentions " + ", ".join(x["terms"][:3])) if x["terms"] else "nothing this job asks for"
+        out.append(f"- {x['bullet']}\n  ({x['role'].split('|')[0].strip()}; {why})")
+    return "\n".join(out + ([] if r["fits"] else ["", "Still over: every role is down to one bullet. Shorten the summary or skills."]))
+
+
+def prep(terms, source):
+    """Interview prep: the best proof for each thing the job asks for, and the gaps to have an honest answer for."""
+    ev = [(b, title.split("|")[1].strip() if title.count("|") else title) for title, _, bl in role_blocks(source) for b in bl]
+    ev += [(b, "") for b in bullets(source) if b not in {re.sub(r"\*\*|__", "", x) for x, _ in ev}]
+    src_n, rows, gaps = norm(source), [], []
+    order = {"required": 0, "mentioned": 1, "preferred": 2}
+    for t in sorted(terms, key=lambda t: order[t["weight"]]):
+        names = [t["term"]] + [k for k in IMPLIES.get(t["term"], [])]
+        hits = [(any(c.isdigit() for c in b), -i, b, w) for i, (b, w) in enumerate(ev) if any(present(n, norm(b)) for n in names)]
+        if hits:
+            _, _, b, w = max(hits)
+            rows.append({"ask": t["label"], "weight": t["weight"], "proof": b, "where": w, "measured": bool(re.search(r"\d", b))})
+        elif any(present(n, src_n) for n in names):
+            rows.append({"ask": t["label"], "weight": t["weight"], "proof": None, "where": "listed, no story", "measured": False})
+        else:
+            gaps.append({"ask": t["label"], "weight": t["weight"]})
+    return {"proofs": rows, "gaps": gaps}
+
+
+def md_prep(r):
+    out = ["| They ask for | Your proof |", "|---|---|"]
+    for x in r["proofs"]:
+        out.append(f"| {x['ask']}{' (required)' if x['weight'] == 'required' else ''} | "
+                   + (f"{x['proof'].replace('|', '/')}{' (' + x['where'] + ')' if x['where'] else ''}" if x["proof"] else "In your skills list only: have one real example ready") + " |")
+    if r["gaps"]:
+        out += ["", "Expect a question on: " + ", ".join(g["ask"] + (" (required)" if g["weight"] == "required" else "") for g in r["gaps"])
+                + ". Say plainly you haven't used it, then the closest thing you have."]
+    return "\n".join(out)
+
+
 def gap_report(jobs):
     jobs = job_list(jobs)
     count, where = {}, {}
@@ -981,6 +1092,8 @@ def main(argv=None):
     p = sub.add_parser("gaps"); p.add_argument("jobs"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("rank"); p.add_argument("jds", nargs="+"); p.add_argument("--source", action="append", required=True); p.add_argument("--md", action="store_true")
     p = sub.add_parser("results"); p.add_argument("jobs"); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("trim"); p.add_argument("file"); p.add_argument("--jd"); p.add_argument("--terms"); p.add_argument("--pages", type=float, default=1); p.add_argument("--md", action="store_true")
+    p = sub.add_parser("prep"); p.add_argument("--jd", required=True); p.add_argument("--source", action="append", required=True); p.add_argument("--terms"); p.add_argument("--company"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("letter"); p.add_argument("file"); p.add_argument("--company"); p.add_argument("--role"); p.add_argument("--md", action="store_true")
     p = sub.add_parser("linkedin"); p.add_argument("file"); p.add_argument("--jd"); p.add_argument("--terms"); p.add_argument("--company")
     p.add_argument("--source", action="append", default=[]); p.add_argument("--md", action="store_true")
@@ -1031,6 +1144,14 @@ def main(argv=None):
     if a.cmd == "rank":
         r = rank_jobs(a.jds, norm("\n".join(read_any(s) for s in a.source)))
         print(md_rank(r) if a.md else json.dumps(r, indent=1))
+        return 0
+    if a.cmd in ("trim", "prep"):
+        terms = read_terms_file(Path(a.terms).read_text()) if a.terms else extract_terms(read_any(a.jd), getattr(a, "company", None)) if a.jd else []
+        if a.cmd == "trim":
+            r = trim(read_any(a.file), terms, round(550 * a.pages))
+        else:
+            r = prep(terms, "\n".join(read_any(s) for s in a.source))
+        print((md_trim if a.cmd == "trim" else md_prep)(r) if a.md else json.dumps(r, indent=1))
         return 0
     if a.cmd == "results":
         r = results(json.loads(Path(a.jobs).read_text()))

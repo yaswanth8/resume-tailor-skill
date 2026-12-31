@@ -1,6 +1,6 @@
 # Resume Tailor: a Claude skill
 
-Version 1.3.0 · [Changelog](CHANGELOG.md) · [Download](https://github.com/yaswanth8/resume-tailor-skill/raw/main/dist/resume-tailor.zip)
+Version 1.4.0 · [Changelog](CHANGELOG.md) · [Download](https://github.com/yaswanth8/resume-tailor-skill/raw/main/dist/resume-tailor.zip)
 
 Give Claude your resume and a job post. It tailors the resume and writes a short cover letter for that one job, shows how the keyword match moved, tells you exactly what changed, and names the gaps it did **not** fill. Every number, date, title, skill and certification in the result is checked against your own resume, so nothing is made up.
 
@@ -30,6 +30,8 @@ Verified: every number, date, title and skill is from your resume.
 Files: Jordan Rivera - Northwind Pay Resume.docx, Jordan Rivera - Northwind Pay Cover Letter.docx
 ```
 
+- **Cut to one page.** Names the lines that matter least for this job, so you never cut your best proof.
+- **Got the interview?** Each thing they asked for, next to the line on your resume that proves it.
 - **Which job first?** Paste several postings and get an honest order: strong, worth it, stretch or skip, with the reasons.
 - **What worked.** Interviews by match score, once you have enough answers to tell.
 - **Never invents.** A built-in checker flags any number, date, years claim, title, credential or tool in the output that isn't in your resume, your job-search profile or something you said. Titles, employers and dates are never changed; "helped" never becomes "led".
